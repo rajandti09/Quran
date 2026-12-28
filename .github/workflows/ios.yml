@@ -9,7 +9,12 @@ permissions:
   contents: read
 jobs:
   ipa:
-    runs-on: macos-latest
+    # Intel Macs: GitHub's arm64 Macs (macos-latest) are short of capacity in late 2026 and jobs time out in the queue
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +34,6 @@ jobs:
           cd out && zip -qry Al-Quran-Bangla-unsigned.ipa Payload && ls -la
       - uses: actions/upload-artifact@v4
         with:
-          name: Al-Quran-Bangla-unsigned-ipa
+          name: Al-Quran-Bangla-unsigned-ipa-${{ matrix.mac }}
           path: out/Al-Quran-Bangla-unsigned.ipa
           if-no-files-found: error
