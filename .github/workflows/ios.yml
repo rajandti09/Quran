@@ -1,0 +1,34 @@
+# Builds the iPhone app on a GitHub Mac and keeps an unsigned .ipa as a download.
+# Unsigned: it must be signed with an Apple ID before an iPhone will accept it.
+name: Build iPhone IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -80
+      - name: Package
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
+          test -f out/Payload/App.app/public/index.html
+          plutil -p out/Payload/App.app/Info.plist
+          cd out && zip -qry Al-Quran-Bangla-unsigned.ipa Payload && ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Al-Quran-Bangla-unsigned-ipa
+          path: out/Al-Quran-Bangla-unsigned.ipa
+          if-no-files-found: error
